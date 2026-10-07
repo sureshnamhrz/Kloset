@@ -1,0 +1,468 @@
+/* =====================================================
+   MY ORDERS PAGE
+===================================================== */
+
+.my-orders-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 45px 20px 70px;
+  box-sizing: border-box;
+  background: #fcfaf4;
+  color: #242124;
+}
+
+/* =====================================================
+   PAGE HEADER
+===================================================== */
+
+.my-orders-page .orders-title {
+  max-width: 1100px;
+  margin: 0 auto 28px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #632f3d;
+  letter-spacing: -0.5px;
+}
+
+/* =====================================================
+   ORDERS LIST
+===================================================== */
+
+.orders-list {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* =====================================================
+   ORDER CARD
+===================================================== */
+
+.order-card {
+  width: 100%;
+  box-sizing: border-box;
+
+  background: #ffffff;
+  border: 1px solid #e7ded8;
+  border-radius: 16px;
+
+  padding: 20px;
+
+  box-shadow: 0 4px 14px rgba(36, 33, 36, 0.06);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(36, 33, 36, 0.09);
+}
+
+/* =====================================================
+   ORDER HEADER
+===================================================== */
+
+.order-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+
+  border-bottom: 1px solid #eee7e2;
+}
+
+.order-header h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #242124;
+}
+
+.order-header p {
+  margin: 0;
+  color: #716b6d;
+  font-size: 13px;
+}
+
+/* =====================================================
+   ORDER TOTAL
+===================================================== */
+
+.order-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: 6px;
+}
+
+.order-total strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: #632f3d;
+}
+
+.order-total span {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 6px 10px;
+
+  border-radius: 20px;
+
+  background: #f7f0d8;
+  color: #632f3d;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  text-transform: capitalize;
+}
+
+/* =====================================================
+   ORDER ITEMS
+===================================================== */
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* =====================================================
+   SINGLE ORDER ITEM
+===================================================== */
+
+.order-item {
+  display: flex;
+  align-items: center;
+
+  gap: 14px;
+
+  padding: 10px;
+
+  background: #fcfaf4;
+  border-radius: 12px;
+
+  border: 1px solid #eee7e2;
+}
+
+/* =====================================================
+   PRODUCT IMAGE
+===================================================== */
+
+.order-item-image {
+  width: 70px;
+  height: 82px;
+
+  flex-shrink: 0;
+
+  border-radius: 10px;
+  overflow: hidden;
+
+  background: #f7f0d8;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #716b6d;
+  font-size: 11px;
+  text-align: center;
+}
+
+.order-item-image img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+
+  display: block;
+}
+
+/* =====================================================
+   PRODUCT INFORMATION
+===================================================== */
+
+.order-item-info {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item-info h3 {
+  margin: 0 0 3px;
+
+  font-size: 16px;
+  font-weight: 650;
+
+  color: #242124;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-item-info p {
+  margin: 0;
+
+  color: #716b6d;
+
+  font-size: 13px;
+}
+
+.order-item-info p:last-child {
+  margin-top: 2px;
+
+  color: #632f3d;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* =====================================================
+   EMPTY ORDERS
+===================================================== */
+
+.my-orders-page .empty-orders {
+  width: 100%;
+  max-width: 600px;
+
+  margin: 60px auto 0;
+
+  padding: 45px 25px;
+
+  box-sizing: border-box;
+
+  text-align: center;
+
+  background: #ffffff;
+
+  border: 1px solid #e7ded8;
+  border-radius: 18px;
+
+  box-shadow: 0 4px 14px rgba(36, 33, 36, 0.05);
+}
+
+.empty-orders h2 {
+  margin: 0 0 10px;
+
+  font-size: 21px;
+  color: #242124;
+}
+
+.empty-orders p {
+  margin: 0 0 22px;
+
+  color: #716b6d;
+}
+
+/* =====================================================
+   BUTTONS
+===================================================== */
+
+.my-orders-button {
+  border: none;
+  outline: none;
+
+  padding: 12px 22px;
+
+  border-radius: 10px;
+
+  background: #632f3d;
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.my-orders-button:hover {
+  background: #4f2531;
+  transform: translateY(-1px);
+}
+
+.my-orders-button:active {
+  transform: translateY(0);
+}
+
+/* =====================================================
+   LOADING / ERROR
+===================================================== */
+
+.my-orders-message {
+  max-width: 1100px;
+
+  margin: 0 auto;
+
+  padding: 40px 20px;
+
+  text-align: center;
+
+  color: #716b6d;
+}
+
+.my-orders-message h2 {
+  margin: 0 0 10px;
+
+  color: #632f3d;
+}
+
+.my-orders-message p {
+  margin: 0 0 20px;
+}
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 768px) {
+  .my-orders-page {
+    padding: 35px 16px 55px;
+  }
+
+  .my-orders-page .orders-title {
+    font-size: 28px;
+    margin-bottom: 22px;
+  }
+
+  .order-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .order-header {
+    align-items: flex-start;
+  }
+
+  .order-header h2 {
+    font-size: 18px;
+  }
+
+  .order-total strong {
+    font-size: 18px;
+  }
+
+  .order-item-image {
+    width: 65px;
+    height: 76px;
+  }
+}
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 550px) {
+  .my-orders-page {
+    padding: 25px 12px 45px;
+  }
+
+  .my-orders-page .orders-title {
+    font-size: 25px;
+    margin-bottom: 18px;
+  }
+
+  .orders-list {
+    gap: 14px;
+  }
+
+  .order-card {
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .order-header {
+    flex-direction: column;
+    gap: 12px;
+
+    align-items: flex-start;
+  }
+
+  .order-total {
+    width: 100%;
+
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .order-total strong {
+    font-size: 17px;
+  }
+
+  .order-total span {
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+
+  .order-item {
+    gap: 11px;
+    padding: 8px;
+  }
+
+  .order-item-image {
+    width: 58px;
+    height: 70px;
+    border-radius: 8px;
+  }
+
+  .order-item-info h3 {
+    font-size: 14px;
+  }
+
+  .order-item-info p {
+    font-size: 12px;
+  }
+
+  .order-item-info p:last-child {
+    font-size: 13px;
+  }
+
+  .my-orders-page .empty-orders {
+    margin-top: 35px;
+    padding: 35px 18px;
+  }
+
+  .empty-orders h2 {
+    font-size: 18px;
+  }
+}
+
+/* =====================================================
+   VERY SMALL PHONES
+===================================================== */
+
+@media (max-width: 380px) {
+  .my-orders-page {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .order-total {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .order-item-image {
+    width: 54px;
+    height: 64px;
+  }
+}

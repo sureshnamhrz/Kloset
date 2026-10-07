@@ -1,0 +1,29 @@
+# React
+frontend-react/node_modules/
+frontend-react/dist/
+frontend-react/.vite/
+
+# Go
+*.exe
+*.test
+coverage.out
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded images/files
+uploads/
+go-backend/uploads/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

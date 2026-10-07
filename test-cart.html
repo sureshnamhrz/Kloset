@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test Add to Cart</title>
+</head>
+
+<body>
+
+    <h1>Test Add to Cart</h1>
+
+    <button onclick="addToCart()">
+        Add Tank Top to Cart
+    </button>
+
+    <p id="result"></p>
+
+
+    <script>
+
+        function addToCart() {
+
+            fetch(
+                "http://localhost/KLOSET/backend/api/add-to-cart.php",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        buyer_id: 4,
+                        product_id: 2,
+                        quantity: 1
+                    })
+                }
+            )
+
+            .then(response => response.json())
+
+            .then(data => {
+
+                console.log(data);
+
+                document.getElementById("result").innerText =
+                    data.message;
+
+            })
+
+            .catch(error => {
+
+                console.error(error);
+
+                document.getElementById("result").innerText =
+                    "Unable to connect to server.";
+
+            });
+
+        }
+
+    </script>
+
+</body>
+
+</html>

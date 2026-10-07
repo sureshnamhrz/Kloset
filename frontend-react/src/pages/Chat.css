@@ -1,0 +1,1187 @@
+/* ============================================================
+   CHAT PAGE
+============================================================ */
+
+.chat-page {
+  min-height: calc(100vh - 80px);
+  background: #fcfaf4;
+  padding: 30px 20px 50px;
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   CHAT CONTAINER
+============================================================ */
+
+.chat-container {
+  width: 100%;
+  max-width: 900px;
+  height: calc(100vh - 140px);
+  min-height: 600px;
+  margin: 0 auto;
+
+  background: #ffffff;
+
+  border: 1px solid #e6e0d9;
+  border-radius: 18px;
+
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  box-shadow: 0 8px 30px rgba(36, 33, 36, 0.08);
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+
+.chat-header {
+  min-height: 82px;
+  padding: 14px 20px;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  background: #ffffff;
+
+  border-bottom: 1px solid #eee9e3;
+
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   BACK BUTTON
+============================================================ */
+
+.chat-back-button {
+  width: 40px;
+  height: 40px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #f7f0d8;
+  color: #632f3d;
+
+  font-size: 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.chat-back-button:hover {
+  background: #afcfe3;
+  transform: translateX(-2px);
+}
+
+/* ============================================================
+   PRODUCT IMAGE
+============================================================ */
+
+.chat-product-image {
+  width: 55px;
+  height: 55px;
+
+  border-radius: 10px;
+
+  overflow: hidden;
+
+  flex-shrink: 0;
+
+  background: #f7f0d8;
+}
+
+.chat-product-image img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+
+  display: block;
+}
+
+.chat-no-image {
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 23px;
+}
+
+/* ============================================================
+   HEADER INFORMATION
+============================================================ */
+
+.chat-header-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.chat-header-info h2 {
+  margin: 0 0 3px;
+
+  font-size: 17px;
+  font-weight: 700;
+
+  color: #242124;
+}
+
+.chat-product-name {
+  margin: 0;
+
+  max-width: 450px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-size: 13px;
+
+  color: #716b6d;
+}
+
+.chat-product-price {
+  display: block;
+
+  margin-top: 3px;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  color: #632f3d;
+}
+
+/* ============================================================
+   PRODUCT BAR
+============================================================ */
+
+.chat-product-bar {
+  padding: 11px 22px;
+
+  background: #f7f0d8;
+
+  border-bottom: 1px solid #ebe2c8;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  flex-shrink: 0;
+}
+
+.chat-product-label {
+  display: block;
+
+  margin-bottom: 2px;
+
+  font-size: 9px;
+  font-weight: 800;
+
+  letter-spacing: 1px;
+
+  color: #632f3d;
+}
+
+.chat-product-bar p {
+  margin: 0;
+
+  font-size: 12px;
+
+  color: #716b6d;
+}
+
+/* ============================================================
+   VIEW PRODUCT BUTTON
+============================================================ */
+
+.view-product-button {
+  border: none;
+
+  background: transparent;
+
+  color: #632f3d;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+
+  padding: 7px 10px;
+
+  border-radius: 7px;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.view-product-button:hover {
+  background: rgba(99, 47, 61, 0.08);
+  transform: translateX(2px);
+}
+
+/* ============================================================
+   MESSAGES AREA
+============================================================ */
+
+.messages-container {
+  flex: 1;
+
+  overflow-y: auto;
+
+  padding: 25px 24px 20px;
+
+  background: #fcfaf4;
+
+  scroll-behavior: smooth;
+}
+
+/* scrollbar */
+
+.messages-container::-webkit-scrollbar {
+  width: 7px;
+}
+
+.messages-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.messages-container::-webkit-scrollbar-thumb {
+  background: #d7d0cc;
+  border-radius: 10px;
+}
+
+.messages-container::-webkit-scrollbar-thumb:hover {
+  background: #b9b0ac;
+}
+
+/* ============================================================
+   DATE LABEL
+============================================================ */
+
+.chat-date-label {
+  width: fit-content;
+
+  margin: 0 auto 20px;
+
+  padding: 5px 11px;
+
+  border-radius: 20px;
+
+  background: #eee8e3;
+
+  color: #716b6d;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  text-transform: uppercase;
+
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================
+   MESSAGE ROW
+============================================================ */
+
+.message-row {
+  display: flex;
+
+  width: 100%;
+
+  margin-bottom: 13px;
+}
+
+.message-row.mine {
+  justify-content: flex-end;
+}
+
+.message-row.theirs {
+  justify-content: flex-start;
+}
+
+/* ============================================================
+   MESSAGE BUBBLE
+============================================================ */
+
+.message-bubble {
+  max-width: min(70%, 520px);
+
+  padding: 10px 13px 8px;
+
+  border-radius: 16px;
+
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+
+  box-sizing: border-box;
+}
+
+.message-row.mine .message-bubble {
+  background: #632f3d;
+
+  color: #ffffff;
+
+  border-bottom-right-radius: 5px;
+}
+
+.message-row.theirs .message-bubble {
+  background: #ffffff;
+
+  color: #242124;
+
+  border: 1px solid #e5ded9;
+
+  border-bottom-left-radius: 5px;
+
+  box-shadow: 0 2px 7px rgba(36, 33, 36, 0.04);
+}
+
+/* ============================================================
+   SENDER
+============================================================ */
+
+.message-sender {
+  display: block;
+
+  margin-bottom: 4px;
+
+  color: #632f3d;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ============================================================
+   MESSAGE TEXT
+============================================================ */
+
+.message-bubble p {
+  margin: 0;
+
+  white-space: pre-wrap;
+
+  font-size: 14px;
+
+  line-height: 1.45;
+}
+
+/* ============================================================
+   MESSAGE META
+============================================================ */
+
+.message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 5px;
+
+  margin-top: 4px;
+}
+
+.message-time {
+  font-size: 9px;
+
+  opacity: 0.7;
+}
+
+.message-status {
+  font-size: 10px;
+
+  letter-spacing: -2px;
+}
+
+/* ============================================================
+   NO MESSAGES
+============================================================ */
+
+.no-messages {
+  height: 100%;
+
+  min-height: 250px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 30px;
+
+  box-sizing: border-box;
+}
+
+.no-messages-icon {
+  width: 60px;
+  height: 60px;
+
+  margin-bottom: 15px;
+
+  border-radius: 50%;
+
+  background: #f7f0d8;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 28px;
+}
+
+.no-messages h3 {
+  margin: 0 0 7px;
+
+  color: #242124;
+
+  font-size: 18px;
+}
+
+.no-messages p {
+  max-width: 350px;
+
+  margin: 0;
+
+  color: #716b6d;
+
+  font-size: 13px;
+
+  line-height: 1.5;
+}
+
+/* ============================================================
+   MESSAGE FORM
+============================================================ */
+
+.message-form {
+  min-height: 66px;
+
+  padding: 10px 14px;
+
+  background: #ffffff;
+
+  border-top: 1px solid #eee9e3;
+
+  display: flex;
+  align-items: flex-end;
+
+  gap: 9px;
+
+  box-sizing: border-box;
+
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   ATTACHMENT BUTTON
+============================================================ */
+
+.attachment-button {
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  border: 1px solid #dcd4cf;
+  border-radius: 50%;
+
+  background: #ffffff;
+
+  color: #632f3d;
+
+  font-size: 24px;
+  font-weight: 400;
+
+  line-height: 1;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.attachment-button:hover {
+  background: #f7f0d8;
+  border-color: #afcfe3;
+
+  transform: rotate(90deg);
+}
+
+/* ============================================================
+   INPUT
+============================================================ */
+
+.message-input {
+  flex: 1;
+
+  min-height: 40px;
+  max-height: 110px;
+
+  padding: 10px 13px;
+
+  border: 1px solid #dcd4cf;
+  border-radius: 20px;
+
+  outline: none;
+
+  background: #fcfaf4;
+
+  color: #242124;
+
+  font-family: inherit;
+  font-size: 14px;
+
+  resize: none;
+
+  box-sizing: border-box;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.message-input:focus {
+  border-color: #afcfe3;
+  background: #ffffff;
+}
+
+.message-input::placeholder {
+  color: #9b9495;
+}
+
+/* ============================================================
+   SEND BUTTON
+============================================================ */
+
+.send-button {
+  min-width: 68px;
+  height: 40px;
+
+  padding: 0 17px;
+
+  border: none;
+  border-radius: 20px;
+
+  background: #632f3d;
+
+  color: #ffffff;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.send-button:hover:not(:disabled) {
+  background: #4f2530;
+
+  transform: translateY(-1px);
+}
+
+.send-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.send-button:disabled {
+  opacity: 0.45;
+
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   INPUT HINT
+============================================================ */
+
+.message-hint {
+  padding: 0 18px 8px;
+
+  background: #ffffff;
+
+  color: #aaa2a0;
+
+  font-size: 9px;
+
+  text-align: right;
+
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   LOADING
+============================================================ */
+
+.chat-loading {
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 13px;
+
+  color: #716b6d;
+
+  font-size: 14px;
+}
+
+.chat-loading p {
+  margin: 0;
+}
+
+.chat-loading-spinner {
+  width: 30px;
+  height: 30px;
+
+  border: 3px solid #e8e1dc;
+  border-top-color: #632f3d;
+
+  border-radius: 50%;
+
+  animation: chatSpin 0.8s linear infinite;
+}
+
+@keyframes chatSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================================
+   EMPTY / ERROR
+============================================================ */
+
+.chat-empty {
+  width: 100%;
+  max-width: 480px;
+
+  margin: 80px auto;
+
+  padding: 45px 30px;
+
+  box-sizing: border-box;
+
+  background: #ffffff;
+
+  border: 1px solid #e7e0dc;
+  border-radius: 18px;
+
+  text-align: center;
+
+  box-shadow: 0 8px 30px rgba(36, 33, 36, 0.06);
+}
+
+.chat-empty-icon {
+  font-size: 42px;
+
+  margin-bottom: 12px;
+}
+
+.chat-empty h2 {
+  margin: 0 0 8px;
+
+  color: #242124;
+
+  font-size: 22px;
+}
+
+.chat-empty p {
+  margin: 0 auto 22px;
+
+  color: #716b6d;
+
+  font-size: 14px;
+
+  line-height: 1.5;
+}
+
+.chat-empty button {
+  border: none;
+
+  padding: 11px 22px;
+
+  border-radius: 22px;
+
+  background: #632f3d;
+
+  color: #ffffff;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.chat-empty button:hover {
+  background: #4f2530;
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media (max-width: 700px) {
+
+  .chat-page {
+    min-height: calc(100vh - 65px);
+
+    padding: 0;
+
+    background: #fcfaf4;
+  }
+
+  .chat-container {
+    width: 100%;
+
+    height: calc(100vh - 65px);
+
+    min-height: 0;
+
+    border: none;
+    border-radius: 0;
+
+    box-shadow: none;
+  }
+
+  .chat-header {
+    min-height: 68px;
+
+    padding: 9px 12px;
+
+    gap: 10px;
+  }
+
+  .chat-back-button {
+    width: 36px;
+    height: 36px;
+
+    font-size: 22px;
+  }
+
+  .chat-product-image {
+    width: 45px;
+    height: 45px;
+
+    border-radius: 8px;
+  }
+
+  .chat-header-info h2 {
+    font-size: 15px;
+  }
+
+  .chat-product-name {
+    font-size: 11px;
+
+    max-width: 210px;
+  }
+
+  .chat-product-price {
+    font-size: 11px;
+  }
+
+  .chat-product-bar {
+    padding: 9px 13px;
+  }
+
+  .chat-product-bar p {
+    font-size: 10px;
+  }
+
+  .chat-product-label {
+    font-size: 8px;
+  }
+
+  .view-product-button {
+    font-size: 11px;
+  }
+
+  .messages-container {
+    padding: 18px 12px 15px;
+  }
+
+  .message-bubble {
+    max-width: 82%;
+
+    padding: 9px 11px 7px;
+  }
+
+  .message-bubble p {
+    font-size: 13px;
+  }
+
+  .message-form {
+    padding: 8px 9px;
+  }
+
+  .attachment-button {
+    width: 36px;
+    height: 36px;
+
+    font-size: 21px;
+  }
+
+  .message-input {
+    min-height: 36px;
+
+    padding: 8px 12px;
+
+    font-size: 13px;
+  }
+
+  .send-button {
+    min-width: 58px;
+    height: 36px;
+
+    padding: 0 13px;
+
+    font-size: 12px;
+  }
+
+  .message-hint {
+    display: none;
+  }
+}
+
+/* ============================================================
+   SMALL MOBILE
+============================================================ */
+
+@media (max-width: 420px) {
+
+  .chat-product-bar {
+    padding: 8px 10px;
+  }
+
+  .chat-product-bar p {
+    display: none;
+  }
+
+  .message-bubble {
+    max-width: 88%;
+  }
+
+  .attachment-button {
+    display: none;
+  }
+
+  .send-button {
+    min-width: 54px;
+  }
+}
+/* ============================================================
+   CONVERSATION LIST / MESSAGES INBOX
+============================================================ */
+
+.conversation-list-container {
+  max-width: 850px;
+  margin: 40px auto;
+  min-height: 600px;
+}
+
+
+/* ============================================================
+   INBOX HEADER
+============================================================ */
+
+.conversation-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 28px 30px;
+
+  border-bottom: 1px solid rgba(36, 33, 36, 0.1);
+}
+
+.conversation-list-header h1 {
+  margin: 0;
+
+  font-size: 28px;
+  font-weight: 700;
+
+  color: #242124;
+}
+
+.conversation-list-header p {
+  margin: 5px 0 0;
+
+  color: #716B6D;
+  font-size: 14px;
+}
+
+.conversation-count {
+  min-width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #AFCFE3;
+  color: #632F3D;
+
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   CONVERSATION LIST
+============================================================ */
+
+.conversation-list {
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* ============================================================
+   CONVERSATION CARD
+============================================================ */
+
+.conversation-card {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+
+  gap: 16px;
+
+  padding: 18px 24px;
+
+  background: #FCFAF4;
+
+  border: none;
+  border-bottom: 1px solid rgba(36, 33, 36, 0.08);
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+.conversation-card:hover {
+  background: #F7F0D8;
+}
+
+
+/* ============================================================
+   PRODUCT IMAGE
+============================================================ */
+
+.conversation-image {
+  width: 68px;
+  height: 68px;
+
+  flex-shrink: 0;
+
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  background: #F7F0D8;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.conversation-image img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+}
+
+.conversation-no-image {
+  font-size: 25px;
+}
+
+
+/* ============================================================
+   CONVERSATION CONTENT
+============================================================ */
+
+.conversation-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+}
+
+.conversation-top h3 {
+  margin: 0;
+
+  font-size: 16px;
+  font-weight: 700;
+
+  color: #242124;
+}
+
+.conversation-top > span {
+  flex-shrink: 0;
+
+  font-size: 12px;
+
+  color: #716B6D;
+}
+
+.conversation-product {
+  margin-top: 4px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  color: #632F3D;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-bottom {
+  margin-top: 6px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  font-size: 12px;
+
+  color: #716B6D;
+}
+
+.conversation-price {
+  flex-shrink: 0;
+
+  font-weight: 700;
+
+  color: #242124;
+}
+
+
+/* ============================================================
+   ARROW
+============================================================ */
+
+.conversation-arrow {
+  font-size: 22px;
+
+  color: #716B6D;
+
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
+}
+
+.conversation-card:hover .conversation-arrow {
+  transform: translateX(4px);
+
+  color: #632F3D;
+}
+
+
+/* ============================================================
+   EMPTY INBOX
+============================================================ */
+
+.conversation-empty {
+  min-height: 450px;
+
+  border: none;
+}
+
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media (max-width: 600px) {
+
+  .conversation-list-container {
+    margin: 15px 10px;
+  }
+
+  .conversation-list-header {
+    padding: 22px 18px;
+  }
+
+  .conversation-list-header h1 {
+    font-size: 24px;
+  }
+
+  .conversation-card {
+    padding: 15px 14px;
+
+    gap: 12px;
+  }
+
+  .conversation-image {
+    width: 58px;
+    height: 58px;
+  }
+
+  .conversation-top h3 {
+    font-size: 14px;
+  }
+
+  .conversation-product {
+    font-size: 13px;
+  }
+
+  .conversation-bottom {
+    font-size: 11px;
+  }
+
+  .conversation-arrow {
+    font-size: 18px;
+  }
+}
