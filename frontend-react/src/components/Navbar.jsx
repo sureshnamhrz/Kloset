@@ -213,6 +213,10 @@ function Navbar() {
             >
               My Products
             </Link>
+
+            <Link to="/seller-orders" onClick={closeMenu}>
+              Sales
+            </Link>
           </>
         )}
 
@@ -342,6 +346,10 @@ function Navbar() {
                       📊 Seller Dashboard
                     </Link>
 
+                    <Link to="/seller-orders" onClick={closeMenu}>
+                      📦 My Sales
+                    </Link>
+
                     <Link
                       to="/my-products"
                       onClick={closeMenu}
@@ -369,15 +377,14 @@ function Navbar() {
                 {/* ADMIN */}
 
                 {user.role === "admin" && (
-                  <>
-                    <Link
-                      to="/chat"
-                      onClick={closeMenu}
-                    >
-                      💬 Messages
-                    </Link>
-                  </>
+                  <Link to="/admin-dashboard" onClick={closeMenu}>
+                    🛠️ Admin Dashboard
+                  </Link>
                 )}
+
+                <Link to="/account" onClick={closeMenu}>
+                  ⚙️ My Profile
+                </Link>
 
 
                 {/* LOGOUT */}

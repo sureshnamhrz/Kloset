@@ -81,7 +81,7 @@ func CreateConversation(db *sql.DB) http.HandlerFunc {
 		var productName string
 
 		err := db.QueryRow(`
-			SELECT user_id, product_name
+			SELECT seller_id, product_name
 			FROM products
 			WHERE product_id = ?
 		`, req.ProductID).Scan(

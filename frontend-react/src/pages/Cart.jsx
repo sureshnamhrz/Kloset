@@ -250,6 +250,10 @@ function Cart() {
                   {item.product_name}
                 </h2>
 
+                {item.status && item.status !== "available" && (
+                  <p><strong>This item is {item.status}. {item.status !== "reserved" && "Please remove it."}</strong></p>
+                )}
+
                 <p>
                   Size: {item.size || "N/A"}
                 </p>

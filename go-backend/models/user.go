@@ -19,6 +19,7 @@ type User struct {
 	SubscriptionPlan   string    `json:"subscription_plan"`
 	SubscriptionStart  *string   `json:"subscription_start"`
 	SubscriptionEnd    *string   `json:"subscription_end"`
+	AccountStatus      string    `json:"account_status"`
 }
 
 // GetUserByID loads a single user by primary key.
@@ -26,7 +27,7 @@ func GetUserByID(db *sql.DB, userID int64) (*User, error) {
 	row := db.QueryRow(`
 		SELECT
 			user_id, name, email, phone, password, role, created_at,
-			subscription_status, subscription_plan, subscription_start, subscription_end
+			subscription_status, subscription_plan, subscription_start, subscription_end, account_status
 		FROM users
 		WHERE user_id = ?
 	`, userID)
@@ -42,7 +43,7 @@ func GetUserByID(db *sql.DB, userID int64) (*User, error) {
 
 	err := row.Scan(
 		&u.UserID, &u.Name, &u.Email, &phone, &u.Password, &u.Role, &u.CreatedAt,
-		&subscriptionStatus, &subscriptionPlan, &subscriptionStart, &subscriptionEnd,
+		&subscriptionStatus, &subscriptionPlan, &subscriptionStart, &subscriptionEnd, &u.AccountStatus,
 	)
 	if err != nil {
 		return nil, err
@@ -66,7 +67,7 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 	row := db.QueryRow(`
 		SELECT
 			user_id, name, email, phone, password, role, created_at,
-			subscription_status, subscription_plan, subscription_start, subscription_end
+			subscription_status, subscription_plan, subscription_start, subscription_end, account_status
 		FROM users
 		WHERE email = ?
 	`, email)
@@ -82,7 +83,7 @@ func GetUserByEmail(db *sql.DB, email string) (*User, error) {
 
 	err := row.Scan(
 		&u.UserID, &u.Name, &u.Email, &phone, &u.Password, &u.Role, &u.CreatedAt,
-		&subscriptionStatus, &subscriptionPlan, &subscriptionStart, &subscriptionEnd,
+		&subscriptionStatus, &subscriptionPlan, &subscriptionStart, &subscriptionEnd, &u.AccountStatus,
 	)
 	if err != nil {
 		return nil, err

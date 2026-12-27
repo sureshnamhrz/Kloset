@@ -200,7 +200,8 @@ func GetCart(db *sql.DB) http.HandlerFunc {
 				p.category,
 				p.size,
 				p.condition_status,
-				p.seller_id
+				p.seller_id,
+				p.status
 			FROM cart c
 			INNER JOIN products p
 				ON c.product_id = p.product_id
@@ -233,6 +234,7 @@ func GetCart(db *sql.DB) http.HandlerFunc {
 				size        string
 				condition   string
 				sellerID    int64
+				status      string
 			)
 
 			err := rows.Scan(
@@ -246,6 +248,7 @@ func GetCart(db *sql.DB) http.HandlerFunc {
 				&size,
 				&condition,
 				&sellerID,
+				&status,
 			)
 
 			if err != nil {
@@ -273,6 +276,7 @@ func GetCart(db *sql.DB) http.HandlerFunc {
 				"size":             size,
 				"condition_status": condition,
 				"seller_id":        sellerID,
+				"status":           status,
 			})
 		}
 

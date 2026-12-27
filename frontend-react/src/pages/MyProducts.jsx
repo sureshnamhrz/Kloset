@@ -121,6 +121,7 @@ function MyProducts() {
       const response = await fetch(
         `${API_URL}/products/delete?id=${productId}`,
         {
+          method: "DELETE",
           credentials: "include",
         }
       );
@@ -356,7 +357,7 @@ function MyProducts() {
 
                   <div className="seller-product-actions">
 
-                    {!isBoosted && (
+                    {!isBoosted && product.status === "available" && (
                       <button
                         className="boost-button"
                         onClick={() =>
@@ -367,6 +368,8 @@ function MyProducts() {
                       </button>
                     )}
 
+                    {product.status === "available" && (
+                      <>
                     <button
                       className="edit-button"
                       onClick={() =>
@@ -386,6 +389,8 @@ function MyProducts() {
                     >
                       🗑️ Delete
                     </button>
+                      </>
+                    )}
 
                   </div>
 

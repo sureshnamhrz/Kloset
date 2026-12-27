@@ -16,6 +16,8 @@ function EditProduct() {
 
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
+  const [brand, setBrand] = useState("");
+  const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [size, setSize] = useState("");
   const [conditionStatus, setConditionStatus] = useState("");
@@ -44,6 +46,8 @@ function EditProduct() {
 
           setProductName(p.product_name);
           setDescription(p.description);
+          setBrand(p.brand || "");
+          setLocation(p.location || "");
           setCategory(p.category);
           setSize(p.size);
           setConditionStatus(p.condition_status);
@@ -105,6 +109,8 @@ function EditProduct() {
     formData.append("product_id", id);
     formData.append("product_name", productName.trim());
     formData.append("description", description.trim());
+    formData.append("brand", brand.trim());
+    formData.append("location", location.trim());
     formData.append("category", category);
     formData.append("size", size);
     formData.append("condition_status", conditionStatus);
@@ -265,6 +271,17 @@ function EditProduct() {
                   <option value="XXL">XXL</option>
                   <option value="Free Size">Free Size</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Brand (optional)</label>
+                <input type="text" maxLength="80" value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="e.g. Zara" />
+              </div>
+              <div className="form-group">
+                <label>Location</label>
+                <input type="text" maxLength="100" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Lalitpur" />
               </div>
             </div>
 

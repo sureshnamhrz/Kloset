@@ -1,13 +1,13 @@
 package handlers
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -62,6 +62,8 @@ func InitiateEsewaPayment(
 			return
 		}
 
+		releaseExpired(db)
+
 		var body struct {
 			OrderID int64 `json:"order_id"`
 		}
@@ -95,6 +97,7 @@ func InitiateEsewaPayment(
 			paymentStatus   string
 			paymentMethod   string
 			transactionUUID string
+			status          string
 		)
 
 		err := db.QueryRow(`
@@ -104,7 +107,8 @@ func InitiateEsewaPayment(
 				total_amount,
 				payment_status,
 				payment_method,
-				COALESCE(transaction_uuid, '')
+				COALESCE(transaction_uuid, ''),
+				status
 			FROM orders
 			WHERE order_id = ?
 			AND buyer_id = ?
@@ -118,6 +122,7 @@ func InitiateEsewaPayment(
 			&paymentStatus,
 			&paymentMethod,
 			&transactionUUID,
+			&status,
 		)
 
 		if err != nil {
@@ -161,6 +166,11 @@ func InitiateEsewaPayment(
 				http.StatusBadRequest,
 				"This order has already been paid.",
 			)
+			return
+		}
+
+		if status != "pending_payment" {
+			utils.Error(w, http.StatusBadRequest, "This order can no longer be paid. Please order again.")
 			return
 		}
 
@@ -255,6 +265,7 @@ func EsewaSuccess(
 		if data == "" {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Missing payment response.",
@@ -271,6 +282,7 @@ func EsewaSuccess(
 		if err != nil {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Invalid payment response.",
@@ -284,9 +296,13 @@ func EsewaSuccess(
 
 		var response map[string]interface{}
 
-		if err := json.Unmarshal(decoded, &response); err != nil {
+		decoder := json.NewDecoder(bytes.NewReader(decoded))
+		decoder.UseNumber()
+
+		if err := decoder.Decode(&response); err != nil {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Unable to read payment response.",
@@ -312,6 +328,7 @@ func EsewaSuccess(
 		if status != "COMPLETE" {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Payment was not completed.",
@@ -325,6 +342,7 @@ func EsewaSuccess(
 
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Invalid payment information.",
@@ -342,9 +360,17 @@ func EsewaSuccess(
 				signedFieldNames,
 			)
 
+		// The signature must cover the values we rely on.
+		for _, required := range []string{"status", "total_amount", "transaction_uuid", "product_code"} {
+			if !strings.Contains(","+signedFieldNames+",", ","+required+",") {
+				err = fmt.Errorf("unsigned field: %s", required)
+			}
+		}
+
 		if err != nil {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Unable to verify payment.",
@@ -364,6 +390,7 @@ func EsewaSuccess(
 		) {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Payment signature verification failed.",
@@ -378,13 +405,14 @@ func EsewaSuccess(
 		returnedAmount := fmt.Sprint(response["total_amount"])
 
 		amount, err := strconv.ParseFloat(
-			returnedAmount,
+			strings.ReplaceAll(returnedAmount, ",", ""),
 			64,
 		)
 
 		if err != nil {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Invalid payment amount.",
@@ -423,6 +451,7 @@ func EsewaSuccess(
 			if err == sql.ErrNoRows {
 				redirectEsewaResult(
 					w,
+					r,
 					cfg,
 					"failed",
 					"Order not found.",
@@ -432,6 +461,7 @@ func EsewaSuccess(
 
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Unable to find order.",
@@ -448,6 +478,7 @@ func EsewaSuccess(
 
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"failed",
 				"Payment amount does not match the order.",
@@ -459,6 +490,7 @@ func EsewaSuccess(
 		if paymentStatus == "paid" {
 			redirectEsewaResult(
 				w,
+				r,
 				cfg,
 				"success",
 				"Payment already confirmed.",
@@ -467,85 +499,23 @@ func EsewaSuccess(
 		}
 
 		// --------------------------------------------------------
-		// Update order
+		// Confirm the order and mark its items as sold
 		// --------------------------------------------------------
 
-		tx, err := db.Begin()
-
+		late, err := confirmPayment(db, orderID, transactionCode)
 		if err != nil {
-			redirectEsewaResult(
-				w,
-				cfg,
-				"failed",
-				"Unable to update payment.",
-			)
+			redirectEsewaResult(w, r, cfg, "failed", "Unable to complete payment. Contact KLOSET support.")
 			return
 		}
-
-		_, err = tx.Exec(`
-			UPDATE orders
-			SET
-				payment_status = 'paid',
-				status = 'confirmed',
-				transaction_code = ?
-			WHERE order_id = ?
-			AND payment_status <> 'paid'
-		`,
-			transactionCode,
-			orderID,
-		)
-
-		if err != nil {
-			_ = tx.Rollback()
-
-			redirectEsewaResult(
-				w,
-				cfg,
-				"failed",
-				"Unable to confirm payment.",
-			)
-			return
-		}
-
-		// --------------------------------------------------------
-		// Mark products as sold
-		// --------------------------------------------------------
-
-		_, err = tx.Exec(`
-			UPDATE products p
-			INNER JOIN order_items oi
-				ON oi.product_id = p.product_id
-			SET p.status = 'sold'
-			WHERE oi.order_id = ?
-			AND p.status = 'available'
-		`,
-			orderID,
-		)
-
-		if err != nil {
-			_ = tx.Rollback()
-
-			redirectEsewaResult(
-				w,
-				cfg,
-				"failed",
-				"Unable to update purchased products.",
-			)
-			return
-		}
-
-		if err := tx.Commit(); err != nil {
-			redirectEsewaResult(
-				w,
-				cfg,
-				"failed",
-				"Unable to complete payment.",
-			)
+		if late {
+			redirectEsewaResult(w, r, cfg, "failed",
+				"We received your payment, but the item is no longer available. You will be refunded.")
 			return
 		}
 
 		redirectEsewaResult(
 			w,
+			r,
 			cfg,
 			"success",
 			"Payment completed successfully.",
@@ -564,42 +534,12 @@ func EsewaFailure(
 
 	return func(w http.ResponseWriter, r *http.Request) {
 
-		data := r.URL.Query().Get("data")
-
-		// Try to decode the transaction UUID so we can update
-		// the corresponding order.
-		if data != "" {
-
-			decoded, err := base64.StdEncoding.DecodeString(data)
-
-			if err == nil {
-
-				var response map[string]interface{}
-
-				if json.Unmarshal(decoded, &response) == nil {
-
-					transactionUUID :=
-						fmt.Sprint(response["transaction_uuid"])
-
-					if transactionUUID != "" {
-
-						_, _ = db.Exec(`
-							UPDATE orders
-							SET
-								payment_status = 'failed',
-								status = 'payment_failed'
-							WHERE transaction_uuid = ?
-							AND payment_status <> 'paid'
-						`,
-							transactionUUID,
-						)
-					}
-				}
-			}
-		}
+		// This address is public and unsigned, so it changes nothing. The
+		// buyer can retry from My Orders; unpaid orders expire on their own.
 
 		redirectEsewaResult(
 			w,
+			r,
 			cfg,
 			"failed",
 			"eSewa payment was cancelled or failed.",
@@ -659,6 +599,7 @@ func buildEsewaResponseSignatureMessage(
 
 func redirectEsewaResult(
 	w http.ResponseWriter,
+	r *http.Request,
 	cfg *config.Config,
 	result string,
 	message string,
@@ -672,14 +613,43 @@ func redirectEsewaResult(
 
 	http.Redirect(
 		w,
-		nil,
+		r,
 		target,
 		http.StatusSeeOther,
 	)
 }
 
-// ------------------------------------------------------------
-// Prevent unused import if project tooling checks it.
-// ------------------------------------------------------------
+// confirmPayment records a verified payment. "late" is true when the items
+// were released (and possibly bought by someone else) before the money arrived.
+func confirmPayment(db *sql.DB, orderID int64, transactionCode string) (late bool, err error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
 
-var _ = io.EOF
+	res, err := tx.Exec(`UPDATE orders SET payment_status = 'paid', status = 'confirmed', transaction_code = ?
+		WHERE order_id = ? AND payment_status <> 'paid' AND status = 'pending_payment'`, transactionCode, orderID)
+	if err != nil {
+		return false, err
+	}
+
+	if n, _ := res.RowsAffected(); n == 0 {
+		if _, err := tx.Exec(`UPDATE orders SET payment_status = 'paid', status = 'refund_needed', transaction_code = ?
+			WHERE order_id = ? AND payment_status <> 'paid'`, transactionCode, orderID); err != nil {
+			return false, err
+		}
+		return true, tx.Commit()
+	}
+
+	if _, err := tx.Exec(`UPDATE products SET status = 'sold'
+		WHERE status = 'reserved' AND product_id IN (SELECT product_id FROM order_items WHERE order_id = ?)`, orderID); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(`DELETE FROM cart
+		WHERE buyer_id = (SELECT buyer_id FROM orders WHERE order_id = ?)
+		AND product_id IN (SELECT product_id FROM order_items WHERE order_id = ?)`, orderID, orderID); err != nil {
+		return false, err
+	}
+	return false, tx.Commit()
+}

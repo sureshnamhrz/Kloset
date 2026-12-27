@@ -13,6 +13,8 @@ function AddProduct() {
 
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
+  const [brand, setBrand] = useState("");
+  const [location, setLocation] = useState("");
   const [category, setCategory] = useState("");
   const [size, setSize] = useState("");
   const [conditionStatus, setConditionStatus] = useState("");
@@ -135,6 +137,8 @@ function AddProduct() {
       description.trim()
     );
 
+    formData.append("brand", brand.trim());
+    formData.append("location", location.trim());
     formData.append("category", category);
     formData.append("size", size);
     formData.append(
@@ -167,6 +171,8 @@ function AddProduct() {
 
         setProductName("");
         setDescription("");
+        setBrand("");
+        setLocation("");
         setCategory("");
         setSize("");
         setConditionStatus("");
@@ -505,6 +511,17 @@ function AddProduct() {
 
             </div>
 
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Brand (optional)</label>
+                <input type="text" maxLength="80" value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="e.g. Zara" />
+              </div>
+              <div className="form-group">
+                <label>Location</label>
+                <input type="text" maxLength="100" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Lalitpur" />
+              </div>
+            </div>
 
             {/* Condition / Price */}
 

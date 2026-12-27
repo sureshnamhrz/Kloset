@@ -79,6 +79,11 @@ func BoostProduct(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		if !isPlusSeller(seller) {
+			utils.Error(w, http.StatusForbidden, "Boosting is a KLOSET Plus feature.")
+			return
+		}
+
 		var found int64
 		err := db.QueryRow(
 			"SELECT product_id FROM products WHERE product_id = ? AND seller_id = ?",

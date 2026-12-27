@@ -1,4 +1,10 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { API_URL } from "./services/config";
+import AdminUser from "./pages/AdminUser";
+import SellerOrders from "./pages/SellerOrders";
+import SellerShop from "./pages/SellerShop";
+import Account from "./pages/Account";
 
 import Navbar from "./components/Navbar";
 
@@ -75,11 +81,21 @@ function HomeRoute() {
 
   // Admin
   if (user.role === "admin") {
-    return <Navigate to="/admin-dashboard" replace />;
+    return <Navigate to="/admin-user" replace />;
   }
 
   // Fallback
   return <Navigate to="/marketplace" replace />;
+}
+
+
+// Only lets the listed roles through. The server checks this again on
+// every request; this just avoids showing pages that cannot work.
+function Only({ roles, children }) {
+  const user = getUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (!roles.includes(user.role)) return <Navigate to="/" replace />;
+  return children;
 }
 
 
@@ -88,6 +104,20 @@ function HomeRoute() {
 // =====================================================
 
 function App() {
+  // Sign out in the browser too if the server session has ended
+  // (expired, or the account was suspended).
+  useEffect(() => {
+    if (!localStorage.getItem("user")) return;
+    fetch(`${API_URL}/me`, { credentials: "include" })
+      .then((response) => {
+        if (response.status === 401) {
+          localStorage.removeItem("user");
+          window.location.assign("/login");
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <BrowserRouter>
 
@@ -228,6 +258,12 @@ function App() {
           path="/register"
           element={<Register />}
         />
+
+        <Route path="/admin-dashboard" element={<Only roles={["admin"]}><AdminUser /></Only>} />
+        <Route path="/seller-orders" element={<Only roles={["seller"]}><SellerOrders /></Only>} />
+        <Route path="/account" element={<Only roles={["buyer", "seller", "admin"]}><Account /></Only>} />
+        <Route path="/seller/:id" element={<SellerShop />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
 

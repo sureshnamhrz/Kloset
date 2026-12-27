@@ -1,123 +1,122 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import "./MyOrders.css";
-import { API_URL, IMAGE_URL } from "../services/config";
+import { IMAGE_URL } from "../services/config";
+import { api, day, getUser, label, money } from "../services/api";
+
+function ReviewForm({ itemId, onDone, onError }) {
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      await api("/reviews", { order_item_id: Number(itemId), rating: Number(rating), comment });
+      onDone();
+    } catch (err) {
+      onError(err.message);
+    }
+  };
+
+  return (
+    <form className="k-row" onSubmit={submit}>
+      <select className="k-input" style={{ width: 110 }} value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Rating">
+        {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} ★</option>)}
+      </select>
+      <input className="k-input" style={{ width: 240 }} maxLength="500" placeholder="How was the item?" value={comment} onChange={(e) => setComment(e.target.value)} />
+      <button className="k-btn ghost">Review seller</button>
+    </form>
+  );
+}
 
 function MyOrders() {
   const navigate = useNavigate();
-
-  const storedUser = localStorage.getItem("user");
-  const user = storedUser ? JSON.parse(storedUser) : null;
-
+  const isBuyer = getUser()?.role === "buyer";
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isBuyer);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!user || user.role !== "buyer") {
-      setError("Only buyers can view their orders.");
-      setLoading(false);
-      return;
+  const load = useCallback(() => {
+    if (!isBuyer) return;
+    api("/orders")
+      .then((data) => setOrders(data.orders || []))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [isBuyer]);
+
+  useEffect(load, [load]);
+
+  const act = async (orderId, action) => {
+    if (action === "cancel" && !window.confirm(`Cancel order #${orderId}?`)) return;
+    try {
+      await api("/orders/action", { order_id: Number(orderId), action });
+      setError("");
+      load();
+    } catch (err) {
+      setError(err.message);
     }
+  };
 
-    fetch(`${API_URL}/orders`, { credentials: "include" })
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success) {
-          setOrders(data.orders || []);
-        } else if (data.login_required) {
-          navigate("/login");
-          return;
-        } else {
-          setError(data.message || "Unable to load orders.");
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        setError("Unable to connect to the server.");
-        setLoading(false);
-      });
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="checkout-page">
-        <h2>Loading your orders...</h2>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="checkout-page">
-        <h1>My Orders</h1>
-        <p>{error}</p>
-        <button onClick={() => navigate("/marketplace")} className="checkout-button">
-          Go to Marketplace
-        </button>
-      </div>
-    );
-  }
+  if (!isBuyer) return <div className="k-page">Only buyers can view orders.</div>;
+  if (loading) return <div className="k-page">Loading your orders...</div>;
 
   return (
-    <div className="checkout-page">
+    <div className="k-page">
       <h1>My Orders 🧾</h1>
+      {error && <p role="alert">{error}</p>}
 
-      {orders.length === 0 ? (
-        <div className="empty-checkout">
-          <h2>You haven't placed any orders yet.</h2>
-          <button
-            onClick={() => navigate("/marketplace")}
-            className="back-marketplace-button"
-          >
-            Browse Marketplace
-          </button>
-        </div>
-      ) : (
-        <div className="orders-list">
-          {orders.map((order) => (
-            <div className="order-card" key={order.order_id}>
-              <div className="order-header">
-                <div>
-                  <h2>Order #{order.order_id}</h2>
-                  <p>{order.created_at}</p>
-                </div>
+      {orders.length === 0 && (
+        <>
+          <p className="k-muted">You haven't placed any orders yet.</p>
+          <button className="k-btn" onClick={() => navigate("/marketplace")}>Browse Marketplace</button>
+        </>
+      )}
 
-                <div className="order-total">
-                  <strong>NPR {Number(order.total_amount).toFixed(2)}</strong>
-                  <span>
-                    {order.status} · {order.payment_status}
-                  </span>
-                </div>
+      {orders.map((order) => {
+        const nothingSent = order.items.every((i) => i.fulfil_status === "pending");
+        const canCancel = nothingSent && (order.status === "pending" || order.status === "pending_payment");
+        return (
+          <div className="k-card" key={order.order_id}>
+            <div className="k-row between">
+              <div>
+                <strong>Order #{order.order_id}</strong>
+                <div className="k-muted">{day(order.created_at)} · {order.payment_method === "cod" ? "Cash on delivery" : "eSewa"} ({label(order.payment_status)})</div>
               </div>
-
-              <div className="order-items">
-                {order.items.map((item) => (
-                  <div className="order-item" key={item.order_item_id}>
-                    <div className="order-item-image">
-                      {item.image ? (
-                        <img
-                          src={`${IMAGE_URL}/${item.image}`}
-                          alt={item.product_name}
-                        />
-                      ) : (
-                        <span>No Image</span>
-                      )}
-                    </div>
-
-                    <div className="order-item-info">
-                      <h3>{item.product_name}</h3>
-                      <p>Size: {item.size}</p>
-                      <p>NPR {Number(item.price).toFixed(2)}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="k-row">
+                <strong>{money(order.total_amount)}</strong>
+                <span className="k-badge">{label(order.status)}</span>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+
+            {order.items.map((item) => (
+              <div key={item.order_item_id} style={{ marginTop: 14 }}>
+                <div className="k-row">
+                  <img className="k-thumb" src={`${IMAGE_URL}/${item.image}`} alt="" />
+                  <div>
+                    <strong>{item.product_name}</strong>
+                    <div className="k-muted">Size {item.size} · {money(item.price)} · {item.fulfil_status === "pending" ? "not sent yet" : item.fulfil_status}</div>
+                  </div>
+                </div>
+                {item.fulfil_status === "delivered" && !item.reviewed && (
+                  <div style={{ marginTop: 8 }}>
+                    <ReviewForm itemId={item.order_item_id} onDone={load} onError={setError} />
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <div className="k-row" style={{ marginTop: 14 }}>
+              {order.status === "pending_payment" && (
+                <button className="k-btn" onClick={() => navigate(`/payment/esewa?order_id=${order.order_id}`)}>Pay with eSewa</button>
+              )}
+              {order.items.some((i) => i.fulfil_status === "shipped") && (
+                <button className="k-btn" onClick={() => act(order.order_id, "received")}>I received it</button>
+              )}
+              {canCancel && <button className="k-btn ghost" onClick={() => act(order.order_id, "cancel")}>Cancel order</button>}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

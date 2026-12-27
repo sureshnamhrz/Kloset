@@ -28,4 +28,6 @@ type OrderItem struct {
 	Image           string  `json:"image"`
 	Size            string  `json:"size"`
 	ConditionStatus string  `json:"condition_status"`
+	FulfilStatus    string  `json:"fulfil_status"`
+	Reviewed        int     `json:"reviewed"`
 }

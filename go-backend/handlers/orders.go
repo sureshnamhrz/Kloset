@@ -118,6 +118,8 @@ func CreateOrder(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		releaseExpired(db)
+
 		// ---------------------------------------------------------------
 		// Build order items
 		// ---------------------------------------------------------------
@@ -457,107 +459,48 @@ func CreateOrder(db *sql.DB) http.HandlerFunc {
 			}
 
 			// -----------------------------------------------------------
-			// COD
-			//
-			// COD orders are confirmed immediately because there is
-			// no online payment step.
+			// Claim the item in the same transaction, so that two buyers
+			// can never get the same piece. COD items are sold at once;
+			// eSewa items are reserved until the payment is confirmed.
 			// -----------------------------------------------------------
 
-			if paymentMethod == "cod" {
-
-				result, err := tx.Exec(`
-					UPDATE products
-					SET status = 'sold'
-					WHERE product_id = ?
-					AND status = 'available'
-				`,
-					item.productID,
-				)
-
-				if err != nil {
-					rollback()
-
-					utils.Error(
-						w,
-						http.StatusInternalServerError,
-						"Unable to reserve product.",
-						err,
-					)
-					return
-				}
-
-				affected, err := result.RowsAffected()
-
-				if err != nil {
-					rollback()
-
-					utils.Error(
-						w,
-						http.StatusInternalServerError,
-						"Unable to reserve product.",
-						err,
-					)
-					return
-				}
-
-				if affected == 0 {
-					rollback()
-
-					utils.Error(
-						w,
-						http.StatusConflict,
-						"One of the products was just purchased by another buyer.",
-					)
-					return
-				}
+			newStatus := "sold"
+			if paymentMethod == "esewa" {
+				newStatus = "reserved"
 			}
 
-			// -----------------------------------------------------------
-			// eSewa
-			//
-			// DO NOT mark product as sold yet.
-			//
-			// It remains available until eSewa confirms payment.
-			// The payment handler will later change it to sold.
-			// -----------------------------------------------------------
+			result, err := tx.Exec(`
+				UPDATE products
+				SET status = ?
+				WHERE product_id = ?
+				AND status = 'available'
+				AND seller_id IN (SELECT user_id FROM users WHERE account_status = 'active')
+			`, newStatus, item.productID)
+
+			if err != nil {
+				rollback()
+				utils.Error(w, http.StatusInternalServerError, "Unable to reserve product.", err)
+				return
+			}
+
+			if affected, err := result.RowsAffected(); err != nil || affected == 0 {
+				rollback()
+				utils.Error(w, http.StatusConflict, "One of the products is no longer available.")
+				return
+			}
 		}
 
 		// ---------------------------------------------------------------
-		// Remove cart items
-		//
-		// We remove them for COD immediately.
-		//
-		// For eSewa, we also remove them from the cart because the order
-		// has been created and the products are being processed for payment.
-		// If payment fails, the failure handler can restore availability.
+		// COD: clear the bought items from the cart.
+		// eSewa: the cart is cleared only after payment succeeds.
 		// ---------------------------------------------------------------
 
-		if action == "cart" {
-
+		if action == "cart" && paymentMethod == "cod" {
 			for _, item := range items {
-
-				if item.cartID <= 0 {
-					continue
-				}
-
-				_, err := tx.Exec(`
-					DELETE FROM cart
-					WHERE cart_id = ?
-					AND buyer_id = ?
-				`,
-					item.cartID,
-					buyer.UserID,
-				)
-
-				if err != nil {
+				if _, err := tx.Exec(`DELETE FROM cart WHERE cart_id = ? AND buyer_id = ?`,
+					item.cartID, buyer.UserID); err != nil {
 					rollback()
-
-					utils.Error(
-						w,
-						http.StatusInternalServerError,
-						"Unable to update cart.",
-						err,
-					)
+					utils.Error(w, http.StatusInternalServerError, "Unable to update cart.", err)
 					return
 				}
 			}
@@ -628,14 +571,7 @@ func GetOrders(db *sql.DB) http.HandlerFunc {
 
 		buyer := middleware.CurrentUser(r)
 
-		if buyer == nil {
-			utils.Error(
-				w,
-				http.StatusUnauthorized,
-				"Please login first.",
-			)
-			return
-		}
+		releaseExpired(db)
 
 		rows, err := db.Query(`
 			SELECT
@@ -873,7 +809,9 @@ func loadOrderItems(
 			p.product_name,
 			p.image,
 			p.size,
-			p.condition_status
+			p.condition_status,
+			oi.fulfil_status,
+			(SELECT COUNT(*) FROM reviews rv WHERE rv.order_item_id = oi.order_item_id)
 		FROM order_items oi
 		INNER JOIN products p
 			ON oi.product_id = p.product_id
@@ -904,6 +842,8 @@ func loadOrderItems(
 			&item.Image,
 			&item.Size,
 			&item.ConditionStatus,
+			&item.FulfilStatus,
+			&item.Reviewed,
 		); err != nil {
 			return nil, err
 		}

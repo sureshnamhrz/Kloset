@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -25,6 +26,10 @@ function Home() {
   const [error, setError] = useState("");
   const [favorites, setFavorites] = useState(new Set());
 
+  // Hero carousel
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
   const categories = [
     { name: "All", icon: "✦" },
     { name: "Dresses", icon: "◌" },
@@ -34,6 +39,48 @@ function Home() {
     { name: "Shoes", icon: "⌕" },
     { name: "Accessories", icon: "✧" },
   ];
+
+  // =========================================================
+  // HERO SLIDES - REAL KLOSET PRODUCTS
+  // =========================================================
+
+  const heroSlides = useMemo(() => {
+    return products
+      .filter((product) => product.image)
+      .slice(0, 5);
+  }, [products]);
+
+  useEffect(() => {
+    if (heroSlides.length <= 1 || heroPaused) return;
+
+    const interval = setInterval(() => {
+      setActiveHeroSlide((previous) =>
+        (previous + 1) % heroSlides.length
+      );
+    }, 7000);
+
+    return () => clearInterval(interval);
+  }, [heroSlides.length, heroPaused]);
+
+  useEffect(() => {
+    setActiveHeroSlide(0);
+  }, [heroSlides.length]);
+
+  const nextHeroSlide = () => {
+    if (heroSlides.length <= 1) return;
+
+    setActiveHeroSlide((previous) =>
+      (previous + 1) % heroSlides.length
+    );
+  };
+
+  const previousHeroSlide = () => {
+    if (heroSlides.length <= 1) return;
+
+    setActiveHeroSlide((previous) =>
+      (previous - 1 + heroSlides.length) % heroSlides.length
+    );
+  };
 
   // =========================================================
   // LOAD PRODUCTS
@@ -94,10 +141,7 @@ function Home() {
         }
       })
       .catch((favoriteError) => {
-        console.error(
-          "Favorites loading error:",
-          favoriteError
-        );
+        console.error("Favorites loading error:", favoriteError);
       });
   }, []);
 
@@ -134,14 +178,11 @@ function Home() {
       return;
     }
 
-    if (currentUser.role !== "buyer") {
-      return;
-    }
+    if (currentUser.role !== "buyer") return;
 
     const numericId = Number(productId);
     const wasFavorite = favorites.has(numericId);
 
-    // Optimistic UI update
     setFavorites((previous) => {
       const next = new Set(previous);
 
@@ -176,7 +217,6 @@ function Home() {
     } catch (favoriteError) {
       console.error("Favorite error:", favoriteError);
 
-      // Revert if request failed
       setFavorites((previous) => {
         const next = new Set(previous);
 
@@ -210,15 +250,12 @@ function Home() {
         ]
           .filter(Boolean)
           .some((value) =>
-            String(value)
-              .toLowerCase()
-              .includes(term)
+            String(value).toLowerCase().includes(term)
           );
 
       const matchesCategory =
         category === "All" ||
-        product.category?.toLowerCase() ===
-          category.toLowerCase();
+        product.category?.toLowerCase() === category.toLowerCase();
 
       return matchesSearch && matchesCategory;
     });
@@ -226,37 +263,27 @@ function Home() {
 
   const visibleProducts = filteredProducts.slice(0, 8);
 
-  // =========================================================
-  // SCROLL
-  // =========================================================
-
   const scrollToProducts = () => {
-    document
-      .getElementById("home-products")
-      ?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+    document.getElementById("home-products")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
+
+  const currentHeroProduct = heroSlides[activeHeroSlide];
 
   return (
     <main className="home-page">
 
-      {/* =====================================================
-          HERO
-      ====================================================== */}
+      {/* HERO */}
 
       <section className="home-hero-section">
 
         <div className="home-hero-content">
 
           <div className="home-eyebrow-row">
-            <span className="home-eyebrow">
-              KLOSET NEPAL
-            </span>
-
+            <span className="home-eyebrow">KLOSET NEPAL</span>
             <span className="home-eyebrow-line" />
-
             <span className="home-eyebrow-note">
               PRE-LOVED · RELOVED
             </span>
@@ -276,7 +303,6 @@ function Home() {
           </p>
 
           <div className="home-hero-actions">
-
             <button
               type="button"
               className="home-primary-button"
@@ -294,11 +320,9 @@ function Home() {
               Sell your clothes
               <span>→</span>
             </button>
-
           </div>
 
           <div className="home-trust-row">
-
             <div>
               <strong>ONE-OF-A-KIND</strong>
               <span>Every item is unique</span>
@@ -313,87 +337,117 @@ function Home() {
               <strong>LESS WASTE</strong>
               <span>Give clothes another life</span>
             </div>
-
           </div>
 
         </div>
 
+        {/* INTERACTIVE CLOTHING CAROUSEL */}
+
         <div
           className="home-hero-visual"
-          aria-hidden="true"
+          onMouseEnter={() => setHeroPaused(true)}
+          onMouseLeave={() => setHeroPaused(false)}
+          onFocus={() => setHeroPaused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setHeroPaused(false);
+            }
+          }}
         >
 
-          <div className="hero-orbit hero-orbit-one" />
-          <div className="hero-orbit hero-orbit-two" />
+          {currentHeroProduct ? (
+            <Link
+              to={`/product/${currentHeroProduct.product_id}`}
+              className="home-hero-slide"
+              key={currentHeroProduct.product_id}
+            >
+              <img
+                src={`${IMAGE_URL}/${currentHeroProduct.image}`}
+                alt={currentHeroProduct.product_name || "Pre-loved fashion"}
+              />
 
-          <div className="hero-card hero-card-back">
-            <span>SECOND</span>
-            <b>LIFE</b>
-          </div>
+             
+             <div className="home-hero-slide-overlay">
+  <span>PRE-LOVED · RELOVED</span>
+</div>
+            </Link>
+          ) : (
+            <div className="home-hero-placeholder">
+              <span className="home-hero-placeholder-symbol">✦</span>
+              <strong>PRE-LOVED</strong>
+              <span>FASHION FINDS A NEW HOME</span>
+            </div>
+          )}
 
-          <div className="hero-card hero-card-front">
-            <span>KLOSET</span>
+          {heroSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="home-hero-arrow home-hero-prev"
+                onClick={previousHeroSlide}
+                aria-label="Previous clothing item"
+              >
+                ‹
+              </button>
 
-            <b>
-              YOUR
-              <br />
-              NEXT
-              <br />
-              FAVORITE
-            </b>
+              <button
+                type="button"
+                className="home-hero-arrow home-hero-next"
+                onClick={nextHeroSlide}
+                aria-label="Next clothing item"
+              >
+                ›
+              </button>
 
-            <small>PRE-LOVED / NEPAL</small>
-          </div>
+              <div className="home-hero-dots">
+                {heroSlides.map((product, index) => (
+                  <button
+                    key={product.product_id}
+                    type="button"
+                    className={`home-hero-dot ${
+                      activeHeroSlide === index ? "active" : ""
+                    }`}
+                    onClick={() => setActiveHeroSlide(index)}
+                    aria-label={`Show clothing item ${index + 1}`}
+                    aria-current={
+                      activeHeroSlide === index ? "true" : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-          <div className="hero-sticker">
+          <div className="home-hero-caption">
             <span>♡</span>
-
-            <b>
-              WEAR
-              <br />
-              AGAIN
-            </b>
+            <span>GOOD CLOTHES DESERVE ANOTHER LIFE</span>
           </div>
 
         </div>
 
       </section>
 
-
-      {/* =====================================================
-          SEARCH + CATEGORIES
-      ====================================================== */}
+      {/* SEARCH + CATEGORIES */}
 
       <section className="home-discovery">
-
         <div className="home-discovery-inner">
 
           <div className="home-section-intro">
-
-            <span className="home-kicker">
-              START EXPLORING
-            </span>
-
+            <span className="home-kicker">START EXPLORING</span>
             <h2>
               Find something
               <br />
               that feels like you.
             </h2>
-
           </div>
 
           <div className="home-search-wrap">
-
-            <span className="home-search-icon">
-              ⌕
-            </span>
+            <span className="home-search-icon">⌕</span>
 
             <input
               type="search"
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => setSearch(event.target.value)}
               onFocus={scrollToProducts}
               placeholder="Search dresses, tops, shoes, accessories..."
               aria-label="Search KLOSET products"
@@ -417,19 +471,15 @@ function Home() {
             >
               Search
             </button>
-
           </div>
 
           <div className="home-category-chips">
-
             {categories.map((item) => (
               <button
                 key={item.name}
                 type="button"
                 className={`home-category-chip ${
-                  category === item.name
-                    ? "active"
-                    : ""
+                  category === item.name ? "active" : ""
                 }`}
                 onClick={() => {
                   setCategory(item.name);
@@ -440,35 +490,23 @@ function Home() {
                 {item.name}
               </button>
             ))}
-
           </div>
 
         </div>
-
       </section>
 
+      {/* RECENT PRODUCTS */}
 
-      {/* =====================================================
-          RECENT PRODUCTS
-      ====================================================== */}
-
-      <section
-        className="home-products"
-        id="home-products"
-      >
+      <section className="home-products" id="home-products">
 
         <div className="home-products-heading">
-
           <div>
-
             <span className="home-kicker">
               FRESH FROM THE COMMUNITY
             </span>
 
             <h2>
-              {category === "All"
-                ? "Recently listed"
-                : category}
+              {category === "All" ? "Recently listed" : category}
             </h2>
 
             <p>
@@ -476,241 +514,148 @@ function Home() {
                 ? `Showing pieces matching “${search}”.`
                 : "Pieces worth discovering before someone else finds them."}
             </p>
-
           </div>
 
-          <Link
-            to="/marketplace"
-            className="home-see-all"
-          >
+          <Link to="/marketplace" className="home-see-all">
             Browse all pieces
             <span>↗</span>
           </Link>
-
         </div>
-
 
         {loading && (
           <div className="home-product-state">
-
             <div className="home-loader" />
-
-            <p>
-              Finding beautiful pieces...
-            </p>
-
+            <p>Finding beautiful pieces...</p>
           </div>
         )}
 
-
         {!loading && error && (
           <div className="home-product-state home-product-error">
-
-            <div className="state-symbol">
-              !
-            </div>
-
-            <h3>
-              We couldn't load the latest pieces.
-            </h3>
-
+            <div className="state-symbol">!</div>
+            <h3>We couldn't load the latest pieces.</h3>
             <p>{error}</p>
 
             <button
               type="button"
-              onClick={() =>
-                window.location.reload()
-              }
+              onClick={() => window.location.reload()}
             >
               Try again
             </button>
-
           </div>
         )}
 
+        {!loading && !error && visibleProducts.length > 0 && (
+          <div className="home-product-grid">
+            {visibleProducts.map((product) => {
+              const productId = Number(product.product_id);
+              const isFavorite = favorites.has(productId);
 
-        {!loading &&
-          !error &&
-          visibleProducts.length > 0 && (
+              return (
+                <Link
+                  key={product.product_id}
+                  to={`/product/${product.product_id}`}
+                  className="home-product-card"
+                >
+                  <div className="home-product-image">
+                    {product.image ? (
+                      <img
+                        src={`${IMAGE_URL}/${product.image}`}
+                        alt={product.product_name}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="home-no-image">
+                        <span>KLOSET</span>
+                        No image available
+                      </div>
+                    )}
 
-            <div className="home-product-grid">
+                    <span className="home-condition-badge">
+                      {product.condition_status || "Pre-loved"}
+                    </span>
 
-              {visibleProducts.map((product) => {
+                    <button
+                      type="button"
+                      className={`home-favorite-button ${
+                        isFavorite ? "active" : ""
+                      }`}
+                      onClick={(event) =>
+                        toggleFavorite(productId, event)
+                      }
+                      aria-label={
+                        isFavorite
+                          ? "Remove from favorites"
+                          : "Add to favorites"
+                      }
+                    >
+                      {isFavorite ? "♥" : "♡"}
+                    </button>
+                  </div>
 
-                const productId =
-                  Number(product.product_id);
+                  <div className="home-product-info">
+                    <div className="home-product-name-row">
+                      <h3>{product.product_name}</h3>
+                      <strong>
+                        NPR {Number(product.price || 0).toLocaleString()}
+                      </strong>
+                    </div>
 
-                const isFavorite =
-                  favorites.has(productId);
-
-                return (
-
-                  <Link
-                    key={product.product_id}
-                    to={`/product/${product.product_id}`}
-                    className="home-product-card"
-                  >
-
-                    <div className="home-product-image">
-
-                      {product.image ? (
-                        <img
-                          src={`${IMAGE_URL}/${product.image}`}
-                          alt={product.product_name}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="home-no-image">
-                          <span>KLOSET</span>
-                          No image available
-                        </div>
+                    <div className="home-product-meta">
+                      {product.category && (
+                        <span>{product.category}</span>
                       )}
 
-                      <span className="home-condition-badge">
-                        {product.condition_status ||
-                          "Pre-loved"}
+                      {product.size && (
+                        <span>Size {product.size}</span>
+                      )}
+                    </div>
+
+                    <div className="home-seller-row">
+                      <span className="home-seller-avatar">
+                        {(product.seller_name || "S")
+                          .charAt(0)
+                          .toUpperCase()}
                       </span>
 
-                      <button
-                        type="button"
-                        className={`home-favorite-button ${
-                          isFavorite
-                            ? "active"
-                            : ""
-                        }`}
-                        onClick={(event) =>
-                          toggleFavorite(
-                            productId,
-                            event
-                          )
-                        }
-                        aria-label={
-                          isFavorite
-                            ? "Remove from favorites"
-                            : "Add to favorites"
-                        }
-                      >
-                        {isFavorite
-                          ? "♥"
-                          : "♡"}
-                      </button>
+                      <span>
+                        @{product.seller_name || "KLOSET Seller"}
+                      </span>
 
+                      <span className="home-card-arrow">↗</span>
                     </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
+        {!loading && !error && visibleProducts.length === 0 && (
+          <div className="home-product-state">
+            <div className="state-symbol">⌕</div>
+            <h3>No pieces found.</h3>
+            <p>
+              Try another search or choose a different category.
+            </p>
 
-                    <div className="home-product-info">
-
-                      <div className="home-product-name-row">
-
-                        <h3>
-                          {product.product_name}
-                        </h3>
-
-                        <strong>
-                          NPR{" "}
-                          {Number(
-                            product.price || 0
-                          ).toLocaleString()}
-                        </strong>
-
-                      </div>
-
-
-                      <div className="home-product-meta">
-
-                        {product.category && (
-                          <span>
-                            {product.category}
-                          </span>
-                        )}
-
-                        {product.size && (
-                          <span>
-                            Size {product.size}
-                          </span>
-                        )}
-
-                      </div>
-
-
-                      <div className="home-seller-row">
-
-                        <span className="home-seller-avatar">
-                          {(
-                            product.seller_name ||
-                            "S"
-                          )
-                            .charAt(0)
-                            .toUpperCase()}
-                        </span>
-
-                        <span>
-                          @
-                          {product.seller_name ||
-                            "KLOSET Seller"}
-                        </span>
-
-                        <span className="home-card-arrow">
-                          ↗
-                        </span>
-
-                      </div>
-
-                    </div>
-
-                  </Link>
-
-                );
-              })}
-
-            </div>
-          )}
-
-
-        {!loading &&
-          !error &&
-          visibleProducts.length === 0 && (
-
-            <div className="home-product-state">
-
-              <div className="state-symbol">
-                ⌕
-              </div>
-
-              <h3>
-                No pieces found.
-              </h3>
-
-              <p>
-                Try another search or choose a
-                different category.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setCategory("All");
-                }}
-              >
-                Clear filters
-              </button>
-
-            </div>
-
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setCategory("All");
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
 
       </section>
 
-
-      {/* =====================================================
-          SELLER CTA
-      ====================================================== */}
+      {/* SELLER CTA */}
 
       <section className="home-sell-section">
-
         <div className="home-sell-content">
-
           <span className="home-kicker">
             YOUR CLOSET HAS VALUE
           </span>
@@ -735,68 +680,42 @@ function Home() {
             Start selling
             <span>→</span>
           </button>
-
         </div>
 
-
-        <div
-          className="home-sell-note"
-          aria-hidden="true"
-        >
+        <div className="home-sell-note" aria-hidden="true">
           <span>WEAR</span>
           <strong>MORE.</strong>
           <span>WASTE</span>
           <strong>LESS.</strong>
         </div>
-
       </section>
 
-
-      {/* =====================================================
-          KLOSET PLUS
-      ====================================================== */}
+      {/* KLOSET PLUS */}
 
       <section className="home-plus-section">
-
-        <div className="home-plus-mark">
-          +
-        </div>
+        <div className="home-plus-mark">+</div>
 
         <div className="home-plus-content">
+          <span className="home-kicker">FOR ACTIVE SELLERS</span>
 
-          <span className="home-kicker">
-            FOR ACTIVE SELLERS
-          </span>
-
-          <h2>
-            More listings. More visibility.
-          </h2>
+          <h2>More listings. More visibility.</h2>
 
           <p>
             KLOSET Plus gives sellers more room to
             list, priority placement, and extra
             support as their closet grows.
           </p>
-
         </div>
 
-        <Link
-          to="/closet-plus"
-          className="home-dark-button"
-        >
+        <Link to="/closet-plus" className="home-dark-button">
           Explore KLOSET Plus
           <span>↗</span>
         </Link>
-
       </section>
 
-
-      {/* =====================================================
-          FOOTER NOTE
-      ====================================================== */}
+      {/* FOOTER NOTE */}
 
       <section className="home-bottom-note">
-
         <span>KLOSET</span>
 
         <p>
@@ -806,7 +725,6 @@ function Home() {
         <Link to="/marketplace">
           Explore the marketplace →
         </Link>
-
       </section>
 
     </main>

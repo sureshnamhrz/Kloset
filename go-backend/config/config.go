@@ -1,6 +1,11 @@
 package config
 
-import "os"
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"log"
+	"os"
+)
 
 // Config holds all runtime settings for the KLOSET Go backend.
 type Config struct {
@@ -14,6 +19,8 @@ type Config struct {
 	UploadDir     string
 	CookieName    string
 	SessionSecret string
+	AdminEmail    string
+	AdminPassword string
 
 	// eSewa UAT settings
 	EsewaProductCode string
@@ -25,6 +32,8 @@ type Config struct {
 
 // Load returns the configuration using defaults that match this project.
 func Load() *Config {
+	loadDotEnv(".env")
+
 	return &Config{
 		Port:       getEnv("KLOSET_PORT", "8080"),
 		DBHost:     getEnv("KLOSET_DB_HOST", "localhost"),
@@ -45,10 +54,9 @@ func Load() *Config {
 
 		CookieName: "kloset_session",
 
-		SessionSecret: getEnv(
-			"KLOSET_SESSION_SECRET",
-			"kloset-dev-secret-change-me",
-		),
+		SessionSecret: sessionSecret(),
+		AdminEmail:    getEnv("KLOSET_ADMIN_EMAIL", ""),
+		AdminPassword: getEnv("KLOSET_ADMIN_PASSWORD", ""),
 
 		// ---------------------------------------------------------
 		// eSewa UAT / TEST configuration
@@ -87,4 +95,18 @@ func getEnv(key, fallback string) string {
 	}
 
 	return fallback
+}
+
+// sessionSecret never falls back to a value that is written in the source,
+// because anyone who knew it could log in as any user.
+func sessionSecret() string {
+	if v := os.Getenv("KLOSET_SESSION_SECRET"); v != "" && v != "replace-with-a-long-random-string" {
+		return v
+	}
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		log.Fatalf("cannot create session secret: %v", err)
+	}
+	log.Println("KLOSET_SESSION_SECRET is not set: users will be logged out when the server restarts")
+	return hex.EncodeToString(b)
 }

@@ -1,0 +1,51 @@
+/* KLOSET GLOBAL NAVIGATION — ROYAL BURGUNDY & CHAMPAGNE */
+.navbar {
+  position: relative; z-index: 1000; display: flex; align-items: center;
+  justify-content: space-between; gap: 28px; width: 100%; min-height: 76px;
+  padding: 0 5%; background: #351521; border-bottom: 1px solid rgba(215,190,145,.45);
+  box-shadow: 0 3px 14px rgba(36,16,26,.10); box-sizing: border-box;
+}
+.navbar-logo {
+  flex-shrink: 0; color: #E6D8C3; font-family: Georgia,"Times New Roman",serif;
+  font-size: 27px; font-weight: 700; letter-spacing: 4px; text-decoration: none;
+}
+.navbar-links { display: flex; align-items: center; justify-content: center; gap: clamp(15px,2.5vw,34px); }
+.navbar-links a {
+  position: relative; padding: 8px 0; color: #F5F0E7; font-size: 12px;
+  font-weight: 700; text-decoration: none; transition: color .2s ease;
+}
+.navbar-links a:hover { color: #D7BE91; }
+.navbar-links a::after {
+  content: ""; position: absolute; left: 0; right: 100%; bottom: 1px;
+  height: 1px; background: #B08D57; transition: right .2s ease;
+}
+.navbar-links a:hover::after { right: 0; }
+.profile-menu { position: relative; flex-shrink: 0; }
+.profile-button {
+  display: grid; place-items: center; width: 39px; height: 39px;
+  border: 1px solid #B08D57; border-radius: 50%; background: transparent;
+  color: #F5F0E7; font-size: 17px; cursor: pointer; transition: background .2s ease;
+}
+.profile-button:hover { background: rgba(215,190,145,.15); }
+.profile-dropdown {
+  position: absolute; top: calc(100% + 13px); right: 0; z-index: 1100;
+  display: flex; flex-direction: column; min-width: 215px; padding: 9px;
+  border: 1px solid #D7BE91; border-radius: 7px; background: #fff;
+  box-shadow: 0 14px 35px rgba(36,16,26,.2);
+}
+.profile-dropdown a, .profile-dropdown button {
+  display: block; width: 100%; padding: 11px 12px; border: 0;
+  border-radius: 4px; background: transparent; color: #351521;
+  font-size: 12px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+}
+.profile-dropdown a:hover { background: #F5F0E7; }
+.profile-name { padding: 12px; border-bottom: 1px solid #E3D8CA; color: #76515D; font-size: 12px; font-weight: 800; }
+.profile-dropdown .logout-button { margin-top: 5px; background: #351521; color: #F5F0E7; text-align: center; }
+.profile-dropdown .logout-button:hover { background: #24101A; }
+@media (max-width: 760px) {
+  .navbar { min-height: 66px; gap: 12px; padding: 0 4%; flex-wrap: wrap; }
+  .navbar-logo { font-size: 23px; letter-spacing: 3px; }
+  .navbar-links { order: 3; width: 100%; justify-content: flex-start; gap: 23px; padding: 0 0 12px; overflow-x: auto; }
+  .navbar-links a { white-space: nowrap; font-size: 11px; }
+  .profile-dropdown { top: calc(100% + 8px); }
+}

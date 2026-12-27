@@ -37,7 +37,7 @@ func GetFavorites(w http.ResponseWriter, r *http.Request, db *sql.DB, buyerID in
 		SELECT
 			p.product_id, p.seller_id, p.product_name, p.description, p.category,
 			p.size, p.condition_status, p.price, p.image, p.status, p.created_at,
-			p.is_boosted, p.boost_start, p.boost_end, u.name AS seller_name
+			p.is_boosted, p.boost_start, p.boost_end, u.name AS seller_name, p.brand, p.location
 		FROM favorites f
 		INNER JOIN products p ON f.product_id = p.product_id
 		INNER JOIN users u ON p.seller_id = u.user_id

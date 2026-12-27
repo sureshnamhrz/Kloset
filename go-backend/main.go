@@ -19,6 +19,13 @@ func main() {
 	}
 	defer db.Close()
 
+	if err := config.Migrate(db); err != nil {
+		log.Fatalf("database setup failed: %v", err)
+	}
+	if err := config.EnsureAdmin(db, cfg); err != nil {
+		log.Fatalf("admin setup failed: %v", err)
+	}
+
 	mux := http.NewServeMux()
 	// eSewa payment
 	mux.HandleFunc(
@@ -46,6 +53,32 @@ func main() {
 			"message": "KLOSET Go backend is running.",
 		})
 	})
+	// Seller follows
+	mux.HandleFunc(
+		"/api/sellers/follow",
+		middleware.Authenticate(db, cfg, "buyer")(handlers.FollowSeller(db)),
+	)
+
+	mux.HandleFunc(
+		"/api/sellers/follow-status",
+		middleware.Authenticate(db, cfg)(handlers.SellerFollowStatus(db)),
+	)
+
+	// Product offers
+	mux.HandleFunc(
+		"/api/offers",
+		middleware.Authenticate(db, cfg)(handlers.ListOffers(db)),
+	)
+
+	mux.HandleFunc(
+		"/api/offers/create",
+		middleware.Authenticate(db, cfg, "buyer")(handlers.CreateOffer(db)),
+	)
+
+	mux.HandleFunc(
+		"/api/offers/action",
+		middleware.Authenticate(db, cfg, "seller")(handlers.UpdateOffer(db)),
+	)
 
 	// --- Authentication ----------------------------------------------
 	mux.HandleFunc("/api/register", handlers.Register(db))
@@ -89,6 +122,20 @@ func main() {
 	// --- Seller features ----------------------------------------------
 	mux.HandleFunc("/api/subscribe", middleware.Authenticate(db, cfg, "seller")(handlers.Subscribe(db)))
 	mux.HandleFunc("/api/products/boost", middleware.Authenticate(db, cfg, "seller")(handlers.BoostProduct(db)))
+
+	// --- Buyer, seller and admin extras ------------------------------
+	auth := func(roles ...string) func(http.HandlerFunc) http.HandlerFunc {
+		return middleware.Authenticate(db, cfg, roles...)
+	}
+	mux.HandleFunc("/api/account", auth()(handlers.Account(db)))
+	mux.HandleFunc("/api/shop", handlers.Shop(db))
+	mux.HandleFunc("/api/reports", auth("buyer", "seller")(handlers.ReportListing(db)))
+	mux.HandleFunc("/api/reviews", auth("buyer")(handlers.AddReview(db)))
+	mux.HandleFunc("/api/orders/action", auth("buyer")(handlers.BuyerOrderAction(db)))
+	mux.HandleFunc("/api/seller/orders", auth("seller")(handlers.SellerOrders(db)))
+	mux.HandleFunc("/api/seller/orders/update", auth("seller")(handlers.UpdateSale(db)))
+	mux.HandleFunc("/api/admin", auth("admin")(handlers.AdminView(db)))
+	mux.HandleFunc("/api/admin/action", auth("admin")(handlers.AdminAction(db)))
 
 	// --- Uploaded product images -------------------------------------
 	mux.Handle("/uploads/products/", http.StripPrefix("/uploads/products/",

@@ -451,6 +451,11 @@ func Login(
 			return
 		}
 
+		if user.AccountStatus == "suspended" {
+			utils.Error(w, http.StatusForbidden, "This account has been suspended. Contact KLOSET support.")
+			return
+		}
+
 		// ========================================================
 		// CREATE SESSION
 		// ========================================================

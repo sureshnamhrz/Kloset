@@ -1,13 +1,21 @@
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
 
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { api } from "../services/api";
 import { API_URL, IMAGE_URL } from "../services/config";
+import "./ProductDetails.css";
 
 function ProductDetails() {
   const navigate = useNavigate();
 
-  const storedUser = localStorage.getItem("user");
-  const user = storedUser ? JSON.parse(storedUser) : null;
+  const getStoredUser = () => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  };
+  const user = getStoredUser();
 
   const { id } = useParams();
 
@@ -15,9 +23,10 @@ function ProductDetails() {
   const [images, setImages] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const [similarProducts, setSimilarProducts] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [cartMessage, setCartMessage] = useState("");
 
   // =====================================================
@@ -25,10 +34,16 @@ function ProductDetails() {
   // =====================================================
 
   useEffect(() => {
-    fetch(
-      `${API_URL}/product-details?id=${id}`,
-      { credentials: "include" }
-    )
+    setLoading(true);
+    setError("");
+    setCartMessage("");
+    setProduct(null);
+    setImages([]);
+    setSelectedImage(null);
+
+    fetch(`${API_URL}/product-details?id=${id}`, {
+      credentials: "include",
+    })
       .then((response) => {
         if (!response.ok) {
           throw new Error("Failed to connect to server");
@@ -36,70 +51,113 @@ function ProductDetails() {
 
         return response.json();
       })
-
       .then((data) => {
         if (data.success) {
           setProduct(data.product);
           setImages(data.images || []);
 
-          // Select first image
-          if (
-            data.images &&
-            data.images.length > 0
-          ) {
-            setSelectedImage(
-              data.images[0].image
-            );
+          if (data.images && data.images.length > 0) {
+            setSelectedImage(data.images[0].image);
           } else if (data.product.image) {
-            // Fallback for old products
-            setSelectedImage(
-              data.product.image
-            );
+            setSelectedImage(data.product.image);
           }
         } else {
-          setError(data.message);
+          setError(data.message || "Product not found.");
         }
 
         setLoading(false);
       })
-
       .catch((error) => {
-        console.error(
-          "Product details error:",
-          error
-        );
-
-        setError(
-          "Unable to connect to the server."
-        );
-
+        console.error("Product details error:", error);
+        setError("Unable to connect to the server.");
         setLoading(false);
       });
   }, [id]);
 
   // =====================================================
+  // GET SIMILAR PRODUCTS
+  // =====================================================
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/products`, { credentials: "include" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Failed to load products");
+        return response.json();
+      })
+      .then((data) => {
+        const allProducts = Array.isArray(data)
+          ? data
+          : data.products || data.rows || [];
+        const available = allProducts.filter((item) =>
+          Number(item.product_id) !== Number(id) &&
+          String(item.status || "available").toLowerCase() === "available"
+        );
+        const category = String(product?.category || "").trim().toLowerCase();
+        const gender = String(product?.gender || "").trim().toLowerCase();
+        let related = category
+          ? available.filter((item) =>
+              String(item.category || "").trim().toLowerCase() === category
+            )
+          : [];
+        if (related.length < 4 && gender) {
+          const sameGender = available.filter((item) =>
+            String(item.gender || "").trim().toLowerCase() === gender &&
+            !related.some((existing) => Number(existing.product_id) === Number(item.product_id))
+          );
+          related = [...related, ...sameGender];
+        }
+        if (related.length < 4) {
+          related = [
+            ...related,
+            ...available.filter((item) =>
+              !related.some((existing) => Number(existing.product_id) === Number(item.product_id))
+            ),
+          ];
+        }
+        if (!cancelled) setSimilarProducts(related.slice(0, 8));
+      })
+      .catch((error) => {
+        console.error("Similar products error:", error);
+        if (!cancelled) setSimilarProducts([]);
+      });
+    return () => { cancelled = true; };
+  }, [id, product?.category, product?.gender]);
+
+  // =====================================================
   // ADD TO CART
   // =====================================================
 
+  const report = async () => {
+    const reason = window.prompt("What is wrong with this listing?");
+    if (!reason) return;
+
+    try {
+      const result = await api("/reports", {
+        product_id: product.product_id,
+        reason,
+      });
+
+      setCartMessage(result.message);
+    } catch (err) {
+      setCartMessage(err.message);
+    }
+  };
+
   const addToCart = () => {
-    // Not logged in
     if (!user) {
       navigate("/login");
       return;
     }
 
-    // Seller cannot buy their own product
     if (
       user.role === "seller" &&
       Number(user.user_id) === Number(product.seller_id)
     ) {
-      setCartMessage(
-        "You cannot buy your own product."
-      );
+      setCartMessage("You cannot buy your own product.");
       return;
     }
 
-    // Only buyers can add to cart
     if (user.role !== "buyer") {
       setCartMessage(
         "Please login as a buyer to purchase this item."
@@ -107,24 +165,17 @@ function ProductDetails() {
       return;
     }
 
-    fetch(
-      `${API_URL}/cart/add`,
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        credentials: "include",
-
-        body: JSON.stringify({
-          product_id: product.product_id
-        })
-      }
-    )
+    fetch(`${API_URL}/cart/add`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({
+        product_id: product.product_id,
+      }),
+    })
       .then((response) => response.json())
-
       .then((data) => {
         if (data.login_required) {
           navigate("/login");
@@ -132,25 +183,14 @@ function ProductDetails() {
         }
 
         if (data.success) {
-          setCartMessage(
-            "Product added to cart! 🛒"
-          );
+          setCartMessage("Product added to cart! 🛒");
         } else {
-          setCartMessage(
-            data.message
-          );
+          setCartMessage(data.message);
         }
       })
-
       .catch((error) => {
-        console.error(
-          "Add to cart error:",
-          error
-        );
-
-        setCartMessage(
-          "Unable to connect to the server."
-        );
+        console.error("Add to cart error:", error);
+        setCartMessage("Unable to connect to the server.");
       });
   };
 
@@ -159,20 +199,13 @@ function ProductDetails() {
   // =====================================================
 
   const chatWithSeller = async () => {
-    // Not logged in
     if (!user) {
       navigate("/login");
       return;
     }
 
-    // Seller cannot chat with themselves
-    if (
-      Number(user.user_id) ===
-      Number(product.seller_id)
-    ) {
-      setCartMessage(
-        "You cannot chat with yourself."
-      );
+    if (Number(user.user_id) === Number(product.seller_id)) {
+      setCartMessage("You cannot chat with yourself.");
       return;
     }
 
@@ -181,16 +214,13 @@ function ProductDetails() {
         `${API_URL}/conversations/create`,
         {
           method: "POST",
-
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
           },
-
           credentials: "include",
-
           body: JSON.stringify({
-            product_id: product.product_id
-          })
+            product_id: product.product_id,
+          }),
         }
       );
 
@@ -203,26 +233,17 @@ function ProductDetails() {
 
       if (!response.ok || !data.success) {
         setCartMessage(
-          data.message ||
-          "Unable to start conversation."
+          data.message || "Unable to start conversation."
         );
         return;
       }
 
-      // Open chat page
       navigate(
         `/chat?conversation_id=${data.conversation_id}`
       );
-
     } catch (error) {
-      console.error(
-        "Chat error:",
-        error
-      );
-
-      setCartMessage(
-        "Unable to connect to the server."
-      );
+      console.error("Chat error:", error);
+      setCartMessage("Unable to connect to the server.");
     }
   };
 
@@ -238,12 +259,9 @@ function ProductDetails() {
 
     if (
       user.role === "seller" &&
-      Number(user.user_id) ===
-        Number(product.seller_id)
+      Number(user.user_id) === Number(product.seller_id)
     ) {
-      setCartMessage(
-        "You cannot buy your own product."
-      );
+      setCartMessage("You cannot buy your own product.");
       return;
     }
 
@@ -254,10 +272,7 @@ function ProductDetails() {
       return;
     }
 
-    // For now, go to checkout
-    navigate(
-      `/checkout/${product.product_id}`
-    );
+    navigate(`/checkout/${product.product_id}`);
   };
 
   // =====================================================
@@ -266,10 +281,8 @@ function ProductDetails() {
 
   if (loading) {
     return (
-      <div className="product-details-state">
-        <h2>
-          Loading product...
-        </h2>
+      <div className="product-details-page product-details-state">
+        <h2>Loading product...</h2>
       </div>
     );
   }
@@ -278,221 +291,263 @@ function ProductDetails() {
   // ERROR
   // =====================================================
 
-  if (error) {
+  if (error || !product) {
     return (
-      <div className="product-details-state">
-        <h2>
-          {error}
-        </h2>
+      <div className="product-details-page product-details-state">
+        <h2>{error || "Product not found."}</h2>
       </div>
     );
   }
 
   // =====================================================
-  // PRODUCT
+  // PRODUCT DETAILS + SIMILAR PRODUCTS
   // =====================================================
 
   return (
-    <div className="product-details">
+    <div className="product-details-page">
 
       {/* ===============================================
-          PRODUCT IMAGES
+          MAIN PRODUCT
       =============================================== */}
 
-      <div className="details-gallery">
+      <div className="product-details">
 
-        {/* MAIN IMAGE */}
+        {/* PRODUCT IMAGES */}
 
-        <div className="details-main-image">
+        <div className="details-gallery">
 
-          {selectedImage ? (
-            <img
-              src={`${IMAGE_URL}/${selectedImage}`}
-              alt={product.product_name}
-            />
-          ) : (
-            <span>
-              No Image
-            </span>
-          )}
+          <div className="details-main-image">
+            {selectedImage ? (
+              <img
+                src={`${IMAGE_URL}/${selectedImage}`}
+                alt={product.product_name}
+              />
+            ) : (
+              <span>No Image</span>
+            )}
+          </div>
 
-        </div>
-
-        {/* THUMBNAILS */}
-
-        {images.length > 1 && (
-          <div className="details-thumbnails">
-
-            {images.map(
-              (image, index) => (
+          {images.length > 1 && (
+            <div className="details-thumbnails">
+              {images.map((image, index) => (
                 <button
                   type="button"
-                  key={
-                    image.image_id ||
-                    index
-                  }
-
+                  key={image.image_id || index}
                   className={`details-thumbnail ${
-                    selectedImage ===
-                    image.image
-                      ? "active"
-                      : ""
+                    selectedImage === image.image ? "active" : ""
                   }`}
-
-                  onClick={() =>
-                    setSelectedImage(
-                      image.image
-                    )
-                  }
+                  onClick={() => setSelectedImage(image.image)}
                 >
                   <img
                     src={`${IMAGE_URL}/${image.image}`}
                     alt={`${product.product_name} ${index + 1}`}
                   />
                 </button>
-              )
-            )}
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* PRODUCT INFORMATION */}
+
+        <div className="details-info">
+
+          <p className="details-category">
+            {product.category}
+          </p>
+
+          <h1>{product.product_name}</h1>
+
+          <h2 className="details-price">
+            NPR {product.price}
+          </h2>
+
+          <div className="details-divider"></div>
+
+          <div className="details-meta">
+
+            <p>
+              <strong>Size</strong>
+              <span>{product.size}</span>
+            </p>
+
+            <p>
+              <strong>Condition</strong>
+              <span>{product.condition_status}</span>
+            </p>
+
+            <p>
+              <strong>Seller</strong>
+              <span>
+                <Link to={`/seller/${product.seller_id}`}>
+                  @{product.seller_name}
+                </Link>
+              </span>
+            </p>
 
           </div>
-        )}
 
+          {(product.brand || product.location) && (
+            <p className="k-muted">
+              {[
+                product.brand,
+                product.location && `📍 ${product.location}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+
+          <div className="details-description">
+            <h3>About this item</h3>
+            <p>{product.description}</p>
+          </div>
+
+          {/* PRODUCT ACTIONS */}
+
+          {user &&
+          user.role === "seller" &&
+          Number(user.user_id) === Number(product.seller_id) ? (
+
+            <button
+              className="edit-product-button"
+              onClick={() =>
+                navigate(`/edit-product/${product.product_id}`)
+              }
+            >
+              Edit Product
+            </button>
+
+          ) : product.status !== "available" ? (
+
+            <p className="k-badge">
+              This item is{" "}
+              {product.status === "reserved"
+                ? "reserved"
+                : "no longer available"}
+            </p>
+
+          ) : user && user.role !== "buyer" ? (
+
+            <p className="k-muted">
+              Sign in with a buyer account to buy this item.
+            </p>
+
+          ) : (
+
+            <div className="product-action-buttons">
+
+              <button
+                className="chat-seller-button"
+                onClick={chatWithSeller}
+              >
+                💬 Chat with Seller
+              </button>
+
+              <button
+                className="add-cart-button"
+                onClick={addToCart}
+              >
+                Add to Cart
+              </button>
+
+              <button
+                className="buy-now-button"
+                onClick={buyNow}
+              >
+                Buy Now
+              </button>
+
+            </div>
+          )}
+
+          {user &&
+            user.role !== "admin" &&
+            Number(user.user_id) !== Number(product.seller_id) && (
+              <button
+                type="button"
+                className="k-btn ghost"
+                style={{ marginTop: 14 }}
+                onClick={report}
+              >
+                Report listing
+              </button>
+            )}
+
+          {cartMessage && (
+            <p className="cart-message">
+              {cartMessage}
+            </p>
+          )}
+
+        </div>
       </div>
 
       {/* ===============================================
-          PRODUCT INFORMATION
+          YOU MAY ALSO LIKE
       =============================================== */}
 
-      <div className="details-info">
+      {similarProducts.length > 0 && (
+        <section className="similar-products-section">
 
-        <p className="details-category">
-          {product.category}
-        </p>
+          <div className="similar-products-heading">
+            <div>
+              <p className="similar-products-subtitle">
+                FIND YOUR NEXT FAVORITE
+              </p>
 
-        <h1>
-          {product.product_name}
-        </h1>
+              <h2>You May Also Like</h2>
+            </div>
 
-        <h2 className="details-price">
-          NPR {product.price}
-        </h2>
+            <Link to="/marketplace">
+              Explore Marketplace →
+            </Link>
+          </div>
 
-        <div className="details-divider">
-        </div>
+          <div className="similar-products-grid">
 
-        <div className="details-meta">
+            {similarProducts.slice(0, 8).map((item) => (
+              <Link
+                to={`/product/${item.product_id}`}
+                className="similar-product-card"
+                key={item.product_id}
+              >
 
-          <p>
-            <strong>
-              Size
-            </strong>
+                <div className="similar-product-image">
+                  {item.image ? (
+                    <img
+                      src={`${IMAGE_URL}/${item.image}`}
+                      alt={item.product_name}
+                    />
+                  ) : (
+                    <span>No Image</span>
+                  )}
+                  {item.condition_status && (
+                    <span className="similar-condition">{item.condition_status}</span>
+                  )}
+                </div>
 
-            <span>
-              {product.size}
-            </span>
-          </p>
+                <div className="similar-product-info">
 
-          <p>
-            <strong>
-              Condition
-            </strong>
+                  <p className="similar-product-category">
+                    {item.category}
+                  </p>
 
-            <span>
-              {product.condition_status}
-            </span>
-          </p>
+                  <h3>{item.product_name}</h3>
 
-          <p>
-            <strong>
-              Seller
-            </strong>
+                  <p className="similar-product-price">
+                    NPR {item.price}
+                  </p>
 
-            <span>
-              @{product.seller_name}
-            </span>
-          </p>
+                </div>
 
-        </div>
-
-        {/* DESCRIPTION */}
-
-        <div className="details-description">
-
-          <h3>
-            About this item
-          </h3>
-
-          <p>
-            {product.description}
-          </p>
-
-        </div>
-
-        {/* ===============================================
-            PRODUCT ACTIONS
-        =============================================== */}
-
-        {user &&
-        user.role === "seller" &&
-        Number(user.user_id) ===
-          Number(product.seller_id) ? (
-
-          // SELLER OWNS THIS PRODUCT
-          <button
-            className="edit-product-button"
-            onClick={() =>
-              navigate(
-                `/edit-product/${product.product_id}`
-              )
-            }
-          >
-            Edit Product
-          </button>
-
-        ) : (
-
-          // BUYER / LOGGED OUT USER
-          <div className="product-action-buttons">
-
-            {/* CHAT */}
-
-            <button
-              className="chat-seller-button"
-              onClick={chatWithSeller}
-            >
-              💬 Chat with Seller
-            </button>
-
-            {/* ADD TO CART */}
-
-            <button
-              className="add-cart-button"
-              onClick={addToCart}
-            >
-              Add to Cart
-            </button>
-
-            {/* BUY NOW */}
-
-            <button
-              className="buy-now-button"
-              onClick={buyNow}
-            >
-              Buy Now
-            </button>
+              </Link>
+            ))}
 
           </div>
 
-        )}
-
-        {/* CART / CHAT MESSAGE */}
-
-        {cartMessage && (
-          <p className="cart-message">
-            {cartMessage}
-          </p>
-        )}
-
-      </div>
+        </section>
+      )}
 
     </div>
   );

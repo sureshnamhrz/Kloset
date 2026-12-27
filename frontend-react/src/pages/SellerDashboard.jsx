@@ -190,6 +190,9 @@ function SellerDashboard() {
             onClick={() => navigate("/add-product")}
           >
             Start Selling →
+          </button>{" "}
+          <button className="seller-secondary-button" onClick={() => navigate("/seller-orders")}>
+            View My Sales →
           </button>
 
         </div>

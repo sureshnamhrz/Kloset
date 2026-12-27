@@ -151,6 +151,16 @@ func Authenticate(db *sql.DB, cfg *config.Config, allowedRoles ...string) func(h
 				return
 			}
 
+			if user.AccountStatus == "suspended" {
+				ClearSession(w, cfg)
+				utils.WriteJSON(w, http.StatusUnauthorized, map[string]interface{}{
+					"success":        false,
+					"login_required": true,
+					"message":        "This account has been suspended.",
+				})
+				return
+			}
+
 			if len(allowedRoles) > 0 {
 				ok := false
 				for _, role := range allowedRoles {

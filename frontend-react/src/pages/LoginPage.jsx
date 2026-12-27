@@ -90,6 +90,11 @@ function LoginPage() {
       alert("Login successful! 🎉");
 
       // SELLER
+      if (data.role === "admin") {
+        navigate("/admin-dashboard");
+        return;
+      }
+
       if (data.role === "seller") {
         navigate("/seller-dashboard");
         return;
